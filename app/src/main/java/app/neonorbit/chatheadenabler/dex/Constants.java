@@ -22,6 +22,8 @@ public final class Constants {
 
   public static final String MONTAGE_METHOD = "onPostResume";
 
+  public static final String USER_SESSION_CLASS = "com.facebook.auth.usersession.FbUserSession";
+
   public static final String REDEX_INTERNAL_FIELD = "__redex_internal_original_name";
   public static final String ME_LITHO_PREFERENCE_FRAGMENT = "MessengerMeLithoPreferenceFragment";
 }
