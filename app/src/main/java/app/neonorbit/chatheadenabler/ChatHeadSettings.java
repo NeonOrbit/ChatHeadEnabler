@@ -65,7 +65,7 @@ public class ChatHeadSettings {
     private static FrameLayout buildLayout(Context context) {
         ImageButton button = new ImageButton(context);
         button.setImageDrawable(HdCodedSvg.create(
-                Util.parseDpi(context, 24), Color.parseColor("#809D9B")
+            Util.parseDpi(context, 24), Color.parseColor("#809D9B")
         ));
         button.setBackgroundColor(Color.TRANSPARENT);
         AlertDialog setting = buildSettingDialog(context);
@@ -95,20 +95,20 @@ public class ChatHeadSettings {
         var appContext = context.getApplicationContext();
         var current = getMode(appContext) ? "bubble°" : "chat head";
         var dialog = new AlertDialog.Builder(context, android.R.style.Theme_Material_Dialog_Alert)
-                .setMessage(isFallback ? "WARNING!\n\n" +
-                        "Something went wrong, bubble mode might not work. Please report.\n" :
-                        "Choose your preferred feature.\n\n" + "-» Current: " + current + "\n"
-                )
-                .setPositiveButton("Chat Head", (d, w) -> {
-                    DataPreferences.setBubblePref(appContext, false);
-                    Util.restartApp(appContext);
-                })
-                .setNeutralButton("Bubble", (d, w) -> {
-                    DataPreferences.setBubblePref(appContext, true);
-                    Util.restartApp(appContext);
-                })
-                .setNegativeButton("Cancel", null)
-                .create();
+            .setMessage(isFallback ? "WARNING!\n\n" +
+                "Something went wrong, bubble mode might not work. Please report.\n" :
+                "Choose your preferred feature.\n\n" + "-» Current: " + current + "\n"
+            )
+            .setPositiveButton("Chat Head", (d, w) -> {
+                DataPreferences.setBubblePref(appContext, false);
+                Util.restartApp(appContext);
+            })
+            .setNeutralButton("Bubble", (d, w) -> {
+                DataPreferences.setBubblePref(appContext, true);
+                Util.restartApp(appContext);
+            })
+            .setNegativeButton("Cancel", null)
+            .create();
         dialog.setOnShowListener(dialogInterface -> {
             try {
                 dialog.getButton(DialogInterface.BUTTON_NEGATIVE).setTextColor(Color.RED);
@@ -125,21 +125,21 @@ public class ChatHeadSettings {
     private static AlertDialog buildDisableDialog(Context context) {
         var appContext = context.getApplicationContext();
         return new AlertDialog.Builder(context, android.R.style.Theme_Material_Light_Dialog_Alert)
-                .setMessage("Remove the toggle icon completely?\n\n" +
-                        "[You cannot undo this action without clearing messenger app data]"
-                )
-                .setPositiveButton("Remove", (d, w) -> {
-                    DataPreferences.disableSetting(appContext);
-                    Util.restartApp(appContext);
-                })
-                .setNegativeButton("Cancel", null)
-                .create();
+            .setMessage("Remove the toggle icon completely?\n\n" +
+                "[You cannot undo this action without clearing messenger app data]"
+            )
+            .setPositiveButton("Remove", (d, w) -> {
+                DataPreferences.disableSetting(appContext);
+                Util.restartApp(appContext);
+            })
+            .setNegativeButton("Cancel", null)
+            .create();
     }
 
     private static void overrideSettingsFragment(Context context, Function<View, View> override) {
         getSettingsFragment(context, (fragment) -> runCatching(() -> {
             var method = XposedHelpers.findMethodExact(fragment, "onCreateView",
-                    LayoutInflater.class, ViewGroup.class, Bundle.class
+                LayoutInflater.class, ViewGroup.class, Bundle.class
             );
             Util.hookAfter(method, param -> {
                 var view = (View) param.getResult();
@@ -150,7 +150,7 @@ public class ChatHeadSettings {
 
     private static void getSettingsFragment(Context context, Consumer<Class<?>> consumer) {
         var cached = ReflectionMagic.loadIfSettingsFragment(
-                DataPreferences.getSettingCache(context), context.getClassLoader()
+            DataPreferences.getSettingCache(context), context.getClassLoader()
         );
         if (cached == null) {
             runCatching(() -> new SettingsClassPicker(context).pick(clazz -> {

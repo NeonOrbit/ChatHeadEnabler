@@ -32,14 +32,14 @@ public class SettingsClassPicker {
 
     public void pick(Consumer<Class<?>> consumer) {
         observe(consumer, Executors.newSingleThreadScheduledExecutor().schedule(() -> {
-                    if (!Thread.interrupted() && reference.get() != null) fetch(consumer);
-                }, 10, TimeUnit.SECONDS)
+                if (!Thread.interrupted() && reference.get() != null) fetch(consumer);
+            }, 10, TimeUnit.SECONDS)
         );
     }
 
     private void observe(Consumer<Class<?>> consumer, ScheduledFuture<?> scheduled) {
         var method = XposedHelpers.findMethodExact("androidx.fragment.app.Fragment",
-                context.getClassLoader(), "onCreate", Bundle.class
+            context.getClassLoader(), "onCreate", Bundle.class
         );
         Log.d("Observing settings fragment...");
         reference.set(Util.hookAfter(method, param -> {
@@ -54,13 +54,13 @@ public class SettingsClassPicker {
     private void fetch(Consumer<Class<?>> consumer) {
         Log.d("Fetching settings fragment...");
         var result = DexFactory.load(context.getApplicationInfo().sourceDir).findClass(
-                DexFilter.builder().setPreferredDexNames(Constants.SETTINGS_PREFERRED_DEX).build(),
-                ClassFilter.builder().setReferenceTypes(ReferenceTypes.builder().addString().build())
-                        .setReferenceFilter(ReferenceFilter.contains(Constants.ME_LITHO_PREFERENCE_FRAGMENT))
-                        .skipModifiers(Modifier.PRIVATE | Modifier.ABSTRACT | Modifier.INTERFACE).build()
+            DexFilter.builder().setPreferredDexNames(Constants.SETTINGS_PREFERRED_DEX).build(),
+            ClassFilter.builder().setReferenceTypes(ReferenceTypes.builder().addString().build())
+                .setReferenceFilter(ReferenceFilter.contains(Constants.ME_LITHO_PREFERENCE_FRAGMENT))
+                .skipModifiers(Modifier.PRIVATE | Modifier.ABSTRACT | Modifier.INTERFACE).build()
         );
         onResult(Objects.requireNonNull(ReflectionMagic.loadIfSettingsFragment(
-                Objects.requireNonNull(result).clazz, context.getClassLoader()
+            Objects.requireNonNull(result).clazz, context.getClassLoader()
         )), consumer);
     }
 

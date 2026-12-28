@@ -31,7 +31,7 @@ public class ChatHeadEnabler implements IXposedHookLoadPackage {
                     return mode ? null : Constants.CHAT_HEAD_REASON;
                 }
             };
-            provider.getMethods().forEach(m->
+            provider.getMethods().forEach(m ->
                 XposedBridge.hookMethod(m, m.getReturnType().equals(boolean.class) ? hook : hookString)
             );
         }, ChatHeadEnabler::fallback);

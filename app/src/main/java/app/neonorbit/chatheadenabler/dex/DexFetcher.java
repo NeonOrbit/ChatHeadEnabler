@@ -31,26 +31,26 @@ public class DexFetcher {
         DexFetcher.initDexLogger();
         ReferenceTypes types = ReferenceTypes.builder().addField().addMethod().setScope(ALL).build();
         ReferenceFilter filter = ReferenceFilter.fieldsContain(Constants.REFERENCE_FIELD).and(
-                ReferenceFilter.methodsContain(Constants.REFERENCE_METHOD)
+            ReferenceFilter.methodsContain(Constants.REFERENCE_METHOD)
         );
 
         DEX_FILTER = DexFilter.builder()
-                .setPreferredDexNames(Constants.TARGET_PREFERRED_DEX)
-                .build();
+            .setPreferredDexNames(Constants.TARGET_PREFERRED_DEX)
+            .build();
 
         CLASS_FILTER = ClassFilter.builder()
-                .setReferenceTypes(types)
-                .setReferenceFilter(filter)
-                .setModifiers(Modifier.PUBLIC | Modifier.FINAL)
-                .defaultSuperClass()
-                .noInterfaces()
-                .build();
+            .setReferenceTypes(types)
+            .setReferenceFilter(filter)
+            .setModifiers(Modifier.PUBLIC | Modifier.FINAL)
+            .defaultSuperClass()
+            .noInterfaces()
+            .build();
 
         METHOD_FILTER = MethodFilter.builder()
-                .setReferenceTypes(types)
-                .setReferenceFilter(filter)
-                .setModifiers(Modifier.PUBLIC)
-                .build();
+            .setReferenceTypes(types)
+            .setReferenceFilter(filter)
+            .setModifiers(Modifier.PUBLIC)
+            .build();
     }
 
     private final Dexplore dexplore;
@@ -63,40 +63,37 @@ public class DexFetcher {
     }
 
     public Set<MethodData> fetch(@Nullable Class<?> target) {
-        MethodData data = (target == null) ? null : fastFetch(target);
-        if (data == null) data = fastFetch();
-        if (data == null) data = deepFetch();
-        return getRequiredMethods(data);
+        MethodData method = (target == null) ? null : fastFetch(target);
+        if (method == null) method = fastFetch();
+        if (method == null) method = deepFetch();
+        return getRequiredMethods(method);
     }
 
     private MethodData fastFetch(@NonNull Class<?> target) {
         Log.d("Fetching [fast:precise]...");
         String clazz = target.getName();
         return dexplore.findMethod(
-                DEX_FILTER.toBuilder().allowPreferredDexOnly(true).build(),
-                CLASS_FILTER.toBuilder().setClasses(clazz).build(), METHOD_FILTER
+            DEX_FILTER.toBuilder().allowPreferredDexOnly(true).build(),
+            CLASS_FILTER.toBuilder().setClasses(clazz).build(), METHOD_FILTER
         );
     }
 
     private MethodData fastFetch() {
         Log.d("Fetching [fast:relative]...");
-        MethodData method;
-        method = dexplore.findMethod(
-                DexFilter.builder()
-                        .setPreferredDexNames(Constants.HELPER_PREFERRED_DEX)
-                        .build(),
-                ClassFilter.ofClass(Constants.MONTAGE_CLASS),
-                MethodFilter.ofMethod(Constants.MONTAGE_METHOD)
+        MethodData anchor = dexplore.findMethod(
+            DexFilter.builder().setPreferredDexNames(Constants.HELPER_PREFERRED_DEX).build(),
+            ClassFilter.ofClass(Constants.MONTAGE_CLASS),
+            MethodFilter.ofMethod(Constants.MONTAGE_METHOD)
         );
-        if (method == null || method.getReferencePool().getTypeSection().size() != 1) {
+        if (anchor == null || anchor.getReferencePool().getTypeSection().size() != 1) {
             return null;
         }
-        String clazz = method.getReferencePool().getTypeSection().get(0).getType();
-        if (method.getReferencePool().getMethodSection().stream().anyMatch(
-            m -> m.getDeclaringClass().equals(clazz) && m.getReturnType().equals(boolean.class.getName())
+        String target = anchor.getReferencePool().getTypeSection().get(0).getType();
+        if (anchor.getReferencePool().getMethodSection().stream().anyMatch(
+            m -> m.getDeclaringClass().equals(target) && m.getReturnType().equals(boolean.class.getName())
         )) {
             return dexplore.findMethod(
-                DEX_FILTER, CLASS_FILTER.toBuilder().setClasses(clazz).build(), METHOD_FILTER
+                DEX_FILTER, CLASS_FILTER.toBuilder().setClasses(target).build(), METHOD_FILTER
             );
         }
         return null;
@@ -117,9 +114,9 @@ public class DexFetcher {
         Set<MethodData> dataSet = new TreeSet<>();
         dataSet.add(data);
         data.getClassData().getMethods().stream().filter(m ->
-                        m.returnType.equals(boolean.class.getName()) &&
-                        m.getReferencePool().methodSignaturesContain(signature)
-                ).forEach(dataSet::add);
+            m.returnType.equals(boolean.class.getName()) &&
+            m.getReferencePool().methodSignaturesContain(signature)
+        ).forEach(dataSet::add);
         return dataSet;
     }
 

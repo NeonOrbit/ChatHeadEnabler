@@ -1,3 +1,5 @@
+import com.android.build.api.artifact.SingleArtifact
+
 plugins {
     id 'com.android.application'
 }
@@ -26,26 +28,27 @@ android {
         targetCompatibility JavaVersion.VERSION_11
     }
 
-    applicationVariants.all { variant ->
-        def buildType = variant.name.capitalize()
-        def apkTaskName = "copy${buildType}Apk"
-        def nameSuffix = variant.name == "release" ? '' : "-${variant.name}"
-        def outFileName = "${project.name}-v${variant.versionName}${nameSuffix}.apk"
-        variant.outputs.all {
-            outputFileName = outFileName
-        }
-        task "$apkTaskName"(type: Copy) {
-            from file("$rootProject.projectDir/app/$variant.name/$outFileName")
-            into file("$rootProject.projectDir/out")
-            doLast {
-                delete file("$rootProject.projectDir/app/$variant.name/$outFileName")
-            }
-        }
-    }
-
     afterEvaluate {
         assembleDebug.finalizedBy(copyDebugApk)
         assembleRelease.finalizedBy(copyReleaseApk)
+    }
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        def apkDirProvider = variant.artifacts.get(SingleArtifact.APK.INSTANCE)
+        def capitalized = variant.name.capitalize()
+
+        tasks.register("copy${capitalized}Apk", Copy) {
+            from(apkDirProvider)
+            include("*.apk")
+            into(rootProject.layout.projectDirectory.dir("out"))
+
+            rename { fileName ->
+                def suffix = variant.name == "release" ? "" : "-${variant.name}"
+                "${project.name}-v${android.defaultConfig.versionName}${suffix}.apk"
+            }
+        }
     }
 }
 
