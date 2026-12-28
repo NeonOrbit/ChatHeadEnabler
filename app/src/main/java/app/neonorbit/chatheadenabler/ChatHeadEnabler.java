@@ -1,5 +1,6 @@
 package app.neonorbit.chatheadenabler;
 
+import app.neonorbit.chatheadenabler.dex.Constants;
 import de.robv.android.xposed.IXposedHookLoadPackage;
 import de.robv.android.xposed.XC_MethodReplacement;
 import de.robv.android.xposed.XposedBridge;
@@ -25,7 +26,14 @@ public class ChatHeadEnabler implements IXposedHookLoadPackage {
             var provider = new DataProvider(context);
             var mode = ChatHeadSettings.getMode(context);
             var hook = XC_MethodReplacement.returnConstant(mode);
-            provider.getMethods().forEach(m-> XposedBridge.hookMethod(m, hook));
+            var hookString = new XC_MethodReplacement() {
+                protected Object replaceHookedMethod(MethodHookParam param) {
+                    return mode ? null : Constants.CHAT_HEAD_REASON;
+                }
+            };
+            provider.getMethods().forEach(m->
+                XposedBridge.hookMethod(m, m.getReturnType().equals(boolean.class) ? hook : hookString)
+            );
         }, ChatHeadEnabler::fallback);
     }
 

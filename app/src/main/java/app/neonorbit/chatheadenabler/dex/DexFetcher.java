@@ -1,6 +1,6 @@
 package app.neonorbit.chatheadenabler.dex;
 
-import static io.github.neonorbit.dexplore.filter.ReferenceTypes.Scope.VIRTUAL;
+import static io.github.neonorbit.dexplore.filter.ReferenceTypes.Scope.ALL;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -29,7 +29,7 @@ public class DexFetcher {
 
     static {
         DexFetcher.initDexLogger();
-        ReferenceTypes types = ReferenceTypes.builder().addField().addMethod().setScope(VIRTUAL).build();
+        ReferenceTypes types = ReferenceTypes.builder().addField().addMethod().setScope(ALL).build();
         ReferenceFilter filter = ReferenceFilter.fieldsContain(Constants.REFERENCE_FIELD).and(
                 ReferenceFilter.methodsContain(Constants.REFERENCE_METHOD)
         );
@@ -50,8 +50,6 @@ public class DexFetcher {
                 .setReferenceTypes(types)
                 .setReferenceFilter(filter)
                 .setModifiers(Modifier.PUBLIC)
-                .setReturnType(boolean.class.getName())
-                .setParamSize(0)
                 .build();
     }
 
@@ -86,7 +84,6 @@ public class DexFetcher {
         method = dexplore.findMethod(
                 DexFilter.builder()
                         .setPreferredDexNames(Constants.HELPER_PREFERRED_DEX)
-                        .allowPreferredDexOnly(true)
                         .build(),
                 ClassFilter.ofClass(Constants.MONTAGE_CLASS),
                 MethodFilter.ofMethod(Constants.MONTAGE_METHOD)
@@ -95,10 +92,14 @@ public class DexFetcher {
             return null;
         }
         String clazz = method.getReferencePool().getTypeSection().get(0).getType();
-        return dexplore.findMethod(
-                DEX_FILTER.toBuilder().allowPreferredDexOnly(true).build(),
-                CLASS_FILTER.toBuilder().setClasses(clazz).build(), METHOD_FILTER
-        );
+        if (method.getReferencePool().getMethodSection().stream().anyMatch(
+            m -> m.getDeclaringClass().equals(clazz) && m.getReturnType().equals(boolean.class.getName())
+        )) {
+            return dexplore.findMethod(
+                DEX_FILTER, CLASS_FILTER.toBuilder().setClasses(clazz).build(), METHOD_FILTER
+            );
+        }
+        return null;
     }
 
     private MethodData deepFetch() {
@@ -108,6 +109,10 @@ public class DexFetcher {
 
     private static Set<MethodData> getRequiredMethods(MethodData data) {
         if (data == null) return null;
+        String rType = data.returnType;
+        if (!rType.equals(boolean.class.getName()) && !rType.equals(String.class.getName())) {
+            return null;
+        }
         String signature = data.getSignature();
         Set<MethodData> dataSet = new TreeSet<>();
         dataSet.add(data);
